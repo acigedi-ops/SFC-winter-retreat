@@ -13,8 +13,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh;padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 button,input,textarea,select{font:inherit}
 h1,h2,h3{line-height:1.05;margin:0;font-family:var(--disp);font-variation-settings:'SOFT' 100}
 .wrap{max-width:900px;margin:0 auto;padding:0 max(16px,4vw)}
