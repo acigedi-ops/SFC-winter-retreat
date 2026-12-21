@@ -92,7 +92,14 @@ details.org summary{cursor:pointer;font-weight:700;min-height:28px}
 #pick button{display:block;width:100%;margin:12px 0;min-height:58px;border:0;border-radius:16px;background:#fff;color:#6e1322;font:700 20px Rubik,system-ui,sans-serif;cursor:pointer}
 #pick button+button{background:var(--fire);color:#3a1a04}
 #todayh{margin-top:4px}
-.swap{display:block;width:100%;margin-top:16px;min-height:52px;border:2px dashed light-dark(#8e1b2c,#f2b84b);border-radius:16px;background:transparent;color:light-dark(#8e1b2c,#f2b84b);font:700 17px Rubik,system-ui,sans-serif;cursor:pointer}
+.swap{display:block;width:100%;margin-top:16px;min-height:52px;border:0;border-radius:14px;background:light-dark(#8e1b2c,#f2b84b);color:light-dark(#fff,#3a1a04);box-shadow:0 6px 18px -10px #6e1322;font:700 17px Rubik,system-ui,sans-serif;cursor:pointer}
+#req{position:fixed;inset:0;z-index:19;background:#00000080;display:flex;align-items:flex-end;justify-content:center}
+#req .sheet{width:min(100%,520px);background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow:auto}
+#req h3{font-size:26px}#req p{color:var(--mute);margin:6px 0 8px}
+#req label{display:block;font-weight:500;margin:12px 0 4px}
+#req input,#req textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:12px;font-size:16px;font-family:inherit}
+#req button{width:100%;min-height:52px;border:0;border-radius:14px;margin-top:16px;background:light-dark(#8e1b2c,#f2b84b);color:light-dark(#fff,#3a1a04);font:700 18px Rubik,system-ui,sans-serif;cursor:pointer}
+#req button.ghost{background:transparent;color:var(--mute);margin-top:6px}
 #prank{position:fixed;inset:0;z-index:20;background:radial-gradient(120% 90% at 50% 0%,#2a6a50,#123326);color:#fff;display:grid;place-items:center;padding:24px;text-align:center}
 #prank .pk{width:min(100%,460px)}#prank h2{font-size:clamp(30px,8vw,44px)}#prank p{color:#d8eadf;margin:10px 0 0}
 #prank blockquote{margin:26px 0;padding:18px;border-radius:18px;background:#ffffff18;font-size:19px;line-height:1.45}#prank cite{display:block;margin-top:10px;font-style:normal;color:var(--fire);font-weight:700}
@@ -173,6 +180,13 @@ details.org summary{cursor:pointer;font-weight:700;min-height:28px}
  <h2>SFC Winter Retreat</h2><p>Choose your language<br>Оберіть мову</p>
  <button type="button" data-l="en">English</button><button type="button" data-l="uk">Українська</button></div>
 </div>
+<div k id="req" hidden role="dialog" aria-modal="true" aria-labelledby="reqh">
+ <form class="sheet" id="reqf"><h3 id="reqh" data-i="reqTitle"></h3><p data-i="reqSub"></p>
+ <label for="rq-name" data-i="reqName"></label><input id="rq-name" autocomplete="off">
+ <label for="rq-with" data-i="reqWith"></label><input id="rq-with" autocomplete="off">
+ <label for="rq-why" data-i="reqWhy"></label><textarea id="rq-why" rows="3"></textarea>
+ <button type="submit" id="rq-go" data-i="reqSend"></button><button type="button" class="ghost" id="rq-x" data-i="reqCancel"></button></form>
+</div>
 <div k id="prank" hidden role="dialog" aria-modal="true" aria-labelledby="prankh">
  <div class="pk"><h2 id="prankh">Дуже багато ти хочеш, все буде добре</h2><p id="pranken" data-i="prankEn"></p>
  <blockquote id="verse"><span data-i="verse"></span><cite data-i="ref"></cite></blockquote>
@@ -202,14 +216,14 @@ const T = {
   free:'Free time',sleep:'Sleep',lights:'Lights out. Rest up for tomorrow.',nextIn:'Next thing starts in ',retreat:'Retreat time',soonToday:"Today's schedule is coming soon.",left:' left',
   min:'min',h:'h',days:'days',to:' to ',today:'Today',firstDay:'Day one',daySoon:'Schedule for this day is coming soon.',
   ridesSoon:'Car groups are coming soon. Check back here.',seats:(a,b)=>`${a} of ${b} seats taken`,leader:'Leader: ',people:' people',noOne:'No one found.',roomsSoon:'Room assignments are coming soon. Check back here.',
-  kitSoon:'Kitchen crew list is coming soon. Check back here.',beThere:'Be there ',where:'Where',maps:'Open in Maps',bring:'What to bring',find:'Find a person…',btn:'УКР',loc:'en-US',swapCar:'Want to switch cars? Tap here',swapRoom:'Want to switch rooms? Tap here',swapKit:'Want to switch kitchen shifts? Tap here',prankEn:'(You want too much. Everything will be fine.)',verse:'“A new command I give you: Love one another. As I have loved you, so you must love one another.”',ref:'John 13:34',prankOk:'Okay, I love everyone',done:'All done for today.'},
+  kitSoon:'Kitchen crew list is coming soon. Check back here.',beThere:'Be there ',where:'Where',maps:'Open in Maps',bring:'What to bring',find:'Find a person…',btn:'УКР',loc:'en-US',swapCar:'Request a car change',swapRoom:'Request a room change',swapKit:'Request a kitchen shift change',reqTitle:'Request a change',reqSub:'Leaders review every request.',reqName:'Your name',reqWith:'Who do you want to switch with?',reqWhy:'Reason',reqSend:'Send request',reqCancel:'Cancel',sending:'Sending…',prankEn:'(You want too much. Everything will be fine.)',verse:'“A new command I give you: Love one another. As I have loved you, so you must love one another.”',ref:'John 13:34',prankOk:'Okay, I love everyone',done:'All done for today.'},
  uk:{now:'Зараз',schedule:'Розклад',rides:'Машини',rooms:'Кімнати',kitchen:'Кухня',info:'Інфо',next:'Далі',
   ridesSub:'Хто з ким їде. Будь біля машини вчасно.',roomsSub:'Хто де спить.',kitchenSub:'Приходь за 30 хвилин до їжі, якщо не вказано інший час.',
   rightNow:'Зараз',startsIn:'До ретриту залишилось',packHint:'Подивись список речей у вкладці «Інфо».',over:'Ретрит завершено',wrap:'Ось і все',thanks:'Дякуємо за чудовий ретрит! До зустрічі наступного року!',
   free:'Вільний час',sleep:'Сон',lights:'Відбій. Відпочивай перед завтрашнім днем.',nextIn:'Наступне через ',retreat:'Ретрит',soonToday:'Розклад на сьогодні скоро буде.',left:' залишилось',
   min:'хв',h:'год',days:'дн.',to:' – ',today:'Сьогодні',firstDay:'Перший день',daySoon:'Розклад на цей день скоро буде.',
   ridesSoon:'Розподіл по машинах скоро буде. Заглядай сюди.',seats:(a,b)=>`Зайнято ${a} з ${b} місць`,leader:'Лідер: ',people:' людей',noOne:'Нікого не знайдено.',roomsSoon:'Розподіл по кімнатах скоро буде. Заглядай сюди.',
-  kitSoon:'Список чергових на кухні скоро буде. Заглядай сюди.',beThere:'Прийти о ',where:'Де',maps:'Відкрити в картах',bring:'Що взяти з собою',find:'Знайти людину…',btn:'ENG',loc:'uk-UA',swapCar:'Хочеш помінятися машиною? Тисни сюди',swapRoom:'Хочеш помінятися кімнатою? Тисни сюди',swapKit:'Хочеш помінятися чергуванням? Тисни сюди',prankEn:'',verse:'«Нову заповідь Я вам даю: Любіть один одного! Як Я вас полюбив, так любіть один одного й ви!»',ref:'Івана 13:34',prankOk:'Добре, я всіх люблю',done:'На сьогодні все.'}};
+  kitSoon:'Список чергових на кухні скоро буде. Заглядай сюди.',beThere:'Прийти о ',where:'Де',maps:'Відкрити в картах',bring:'Що взяти з собою',find:'Знайти людину…',btn:'ENG',loc:'uk-UA',swapCar:'Запит на зміну машини',swapRoom:'Запит на зміну кімнати',swapKit:'Запит на зміну чергування',reqTitle:'Запит на зміну',reqSub:'Лідери розглядають кожен запит.',reqName:'Твоє ім’я',reqWith:'З ким хочеш помінятися?',reqWhy:'Причина',reqSend:'Надіслати запит',reqCancel:'Скасувати',sending:'Надсилаємо…',prankEn:'',verse:'«Нову заповідь Я вам даю: Любіть один одного! Як Я вас полюбив, так любіть один одного й ви!»',ref:'Івана 13:34',prankOk:'Добре, я всіх люблю',done:'На сьогодні все.'}};
 let lang = ls.get('retreat-lang');
 const t_ = k => T[lang||'en'][k];
 const tr = (o,k) => (lang==='uk' && o[k+'_uk']) || o[k] || '';
@@ -309,7 +323,10 @@ const setLang = l => { lang = l; ls.set('retreat-lang',l); $('pick').hidden = tr
 $('pick').addEventListener('click',e=>{ const b=e.target.closest('button[data-l]'); if(b) setLang(b.dataset.l); });
 $('lang').addEventListener('click',()=>setLang(lang==='uk'?'en':'uk'));
 $('search').addEventListener('input',renderRooms);
-document.querySelectorAll('.swap').forEach(b=>b.addEventListener('click',()=>{ $('prank').hidden=false; $('prankok').focus(); }));
+document.querySelectorAll('.swap').forEach(b=>b.addEventListener('click',()=>{ $('reqh').textContent=b.textContent; $('req').hidden=false; $('rq-name').focus(); }));
+$('rq-x').addEventListener('click',()=>{ $('req').hidden=true; });
+$('reqf').addEventListener('submit',e=>{ e.preventDefault(); const g=$('rq-go'); g.disabled=true; g.textContent=t_('sending');
+  setTimeout(()=>{ $('req').hidden=true; $('reqf').reset(); g.disabled=false; g.textContent=t_('reqSend'); $('prank').hidden=false; $('prankok').focus(); },1400); });
 $('prankok').addEventListener('click',()=>{ $('prank').hidden=true; });
 $('days').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){ selDay=+b.dataset.d; renderSchedule(); } });
 addEventListener('claude:export',e=>e.detail.setRows('#evs',(D.schedule||[]).map(x=>({Day:dayShort(x.d),Start:x.s,End:x.e||'',What:tr(x,'t'),Where:tr(x,'w'),Note:tr(x,'n')}))));
