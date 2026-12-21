@@ -101,7 +101,11 @@ details.org summary{cursor:pointer;font-weight:700;min-height:28px}
 #req button{width:100%;min-height:52px;border:0;border-radius:14px;margin-top:16px;background:light-dark(#8e1b2c,#f2b84b);color:light-dark(#fff,#3a1a04);font:700 18px Rubik,system-ui,sans-serif;cursor:pointer}
 #req button.ghost{background:transparent;color:var(--mute);margin-top:6px}
 #prank{position:fixed;inset:0;z-index:20;background:radial-gradient(120% 90% at 50% 0%,#2a6a50,#123326);color:#fff;display:grid;place-items:center;padding:24px;text-align:center}
-#prank .pk{width:min(100%,460px)}#prank h2{font-size:clamp(30px,8vw,44px)}#prank p{color:#d8eadf;margin:10px 0 0}
+#prank .pk{width:min(100%,460px)}#prank h2{font-size:clamp(28px,7.5vw,42px)}
+#prank .emo{font-size:84px;line-height:1;margin:6px 0 12px;display:inline-block;animation:wob 1.2s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-12deg) scale(1)}50%{transform:rotate(12deg) scale(1.12)}}
+#prank .stamp{display:table;margin-inline:auto;transform:rotate(-8deg);border:4px solid #ff5a6a;color:#ff5a6a;border-radius:10px;padding:4px 16px;font:900 26px Rubik,system-ui,sans-serif;letter-spacing:.06em;margin-bottom:14px}
+#prank .fine{font-size:20px;color:#fff;margin-top:12px}#prank p{color:#d8eadf;margin:10px 0 0}
 #prank blockquote{margin:26px 0;padding:18px;border-radius:18px;background:#ffffff18;font-size:19px;line-height:1.45}#prank cite{display:block;margin-top:10px;font-style:normal;color:var(--fire);font-weight:700}
 #prank button{width:100%;min-height:56px;border:0;border-radius:16px;background:var(--fire);color:#3a1a04;font:700 19px Rubik,system-ui,sans-serif;cursor:pointer}
 .empty{color:var(--mute);padding:20px 0}
@@ -188,7 +192,7 @@ details.org summary{cursor:pointer;font-weight:700;min-height:28px}
  <button type="submit" id="rq-go" data-i="reqSend"></button><button type="button" class="ghost" id="rq-x" data-i="reqCancel"></button></form>
 </div>
 <div k id="prank" hidden role="dialog" aria-modal="true" aria-labelledby="prankh">
- <div class="pk"><h2 id="prankh" data-i="prankH"></h2>
+ <div class="pk"><div class="stamp" data-i="denied"></div><div class="emo" aria-hidden="true">😳</div><h2 id="prankh" data-i="prankH"></h2><p class="fine" data-i="prankFine"></p>
  <blockquote id="verse"><span data-i="verse"></span><cite data-i="ref"></cite></blockquote>
  <button type="button" id="prankok" data-i="prankOk"></button></div>
 </div>
@@ -216,14 +220,14 @@ const T = {
   free:'Free time',sleep:'Sleep',lights:'Lights out. Rest up for tomorrow.',nextIn:'Next thing starts in ',retreat:'Retreat time',soonToday:"Today's schedule is coming soon.",left:' left',
   min:'min',h:'h',days:'days',to:' to ',today:'Today',firstDay:'Day one',daySoon:'Schedule for this day is coming soon.',
   ridesSoon:'Car groups are coming soon. Check back here.',seats:(a,b)=>`${a} of ${b} seats taken`,leader:'Leader: ',people:' people',noOne:'No one found.',roomsSoon:'Room assignments are coming soon. Check back here.',
-  kitSoon:'Kitchen crew list is coming soon. Check back here.',beThere:'Be there ',where:'Where',maps:'Open in Maps',bring:'What to bring',find:'Find a person…',btn:'УКР',loc:'en-US',swapCar:'Request a car change',swapRoom:'Request a room change',swapKit:'Request a kitchen shift change',reqTitle:'Request a change',reqSub:'Leaders review every request.',reqName:'Your name',reqWith:'Who do you want to switch with?',reqWhy:'Reason',reqSend:'Send request',reqCancel:'Cancel',sending:'Sending…',prankH:'You want way too much. Everything will be fine.',verse:'“A new command I give you: Love one another. As I have loved you, so you must love one another.”',ref:'John 13:34',prankOk:'Okay, I love everyone',done:'All done for today.'},
+  kitSoon:'Kitchen crew list is coming soon. Check back here.',beThere:'Be there ',where:'Where',maps:'Open in Maps',bring:'What to bring',find:'Find a person…',btn:'УКР',loc:'en-US',swapCar:'Request a car change',swapRoom:'Request a room change',swapKit:'Request a kitchen shift change',reqTitle:'Request a change',reqSub:'Leaders review every request.',reqName:'Your name',reqWith:'Who do you want to switch with?',reqWhy:'Reason',reqSend:'Send request',reqCancel:'Cancel',sending:'Sending…',prankH:'Whoa… wow. You sure want a LOT of things 🤨',prankFine:'Everything will be fine 😇🙏',denied:'DENIED',verse:'“A new command I give you: Love one another. As I have loved you, so you must love one another.”',ref:'John 13:34',prankOk:'Okay, I love everyone 🥲',done:'All done for today.'},
  uk:{now:'Зараз',schedule:'Розклад',rides:'Машини',rooms:'Кімнати',kitchen:'Кухня',info:'Інфо',next:'Далі',
   ridesSub:'Хто з ким їде. Будь біля машини вчасно.',roomsSub:'Хто де спить.',kitchenSub:'Приходь за 30 хвилин до їжі, якщо не вказано інший час.',
   rightNow:'Зараз',startsIn:'До ретриту залишилось',packHint:'Подивись список речей у вкладці «Інфо».',over:'Ретрит завершено',wrap:'Ось і все',thanks:'Дякуємо за чудовий ретрит! До зустрічі наступного року!',
   free:'Вільний час',sleep:'Сон',lights:'Відбій. Відпочивай перед завтрашнім днем.',nextIn:'Наступне через ',retreat:'Ретрит',soonToday:'Розклад на сьогодні скоро буде.',left:' залишилось',
   min:'хв',h:'год',days:'дн.',to:' – ',today:'Сьогодні',firstDay:'Перший день',daySoon:'Розклад на цей день скоро буде.',
   ridesSoon:'Розподіл по машинах скоро буде. Заглядай сюди.',seats:(a,b)=>`Зайнято ${a} з ${b} місць`,leader:'Лідер: ',people:' людей',noOne:'Нікого не знайдено.',roomsSoon:'Розподіл по кімнатах скоро буде. Заглядай сюди.',
-  kitSoon:'Список чергових на кухні скоро буде. Заглядай сюди.',beThere:'Прийти о ',where:'Де',maps:'Відкрити в картах',bring:'Що взяти з собою',find:'Знайти людину…',btn:'ENG',loc:'uk-UA',swapCar:'Запит на зміну машини',swapRoom:'Запит на зміну кімнати',swapKit:'Запит на зміну чергування',reqTitle:'Запит на зміну',reqSub:'Лідери розглядають кожен запит.',reqName:'Твоє ім’я',reqWith:'З ким хочеш помінятися?',reqWhy:'Причина',reqSend:'Надіслати запит',reqCancel:'Скасувати',sending:'Надсилаємо…',prankH:'Дуже багато ти хочеш, все буде добре',verse:'«Нову заповідь Я вам даю: Любіть один одного! Як Я вас полюбив, так любіть один одного й ви!»',ref:'Івана 13:34',prankOk:'Добре, я всіх люблю',done:'На сьогодні все.'}};
+  kitSoon:'Список чергових на кухні скоро буде. Заглядай сюди.',beThere:'Прийти о ',where:'Де',maps:'Відкрити в картах',bring:'Що взяти з собою',find:'Знайти людину…',btn:'ENG',loc:'uk-UA',swapCar:'Запит на зміну машини',swapRoom:'Запит на зміну кімнати',swapKit:'Запит на зміну чергування',reqTitle:'Запит на зміну',reqSub:'Лідери розглядають кожен запит.',reqName:'Твоє ім’я',reqWith:'З ким хочеш помінятися?',reqWhy:'Причина',reqSend:'Надіслати запит',reqCancel:'Скасувати',sending:'Надсилаємо…',prankH:'Ого… Нічого собі, щось дуже багато ти всього хочеш 🤨',prankFine:'Все буде добре 😇🙏',denied:'ВІДХИЛЕНО',verse:'«Нову заповідь Я вам даю: Любіть один одного! Як Я вас полюбив, так любіть один одного й ви!»',ref:'Івана 13:34',prankOk:'Добре, я всіх люблю 🥲',done:'На сьогодні все.'}};
 let lang = ls.get('retreat-lang');
 const t_ = k => T[lang||'en'][k];
 const tr = (o,k) => (lang==='uk' && o[k+'_uk']) || o[k] || '';
