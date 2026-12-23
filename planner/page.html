@@ -73,6 +73,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .bar p{flex:1;font-weight:800;font-size:15px;line-height:1.2}
 .bar button{flex:none;min-height:44px;border:2px solid var(--cream);border-radius:9px;background:none;padding:4px 11px 0;font-weight:800;font-size:15px}
 #q{flex:1;height:44px;border:0;border-radius:9px;padding:3px 12px 0;background:var(--cream);color:#22180f;font-weight:600;-webkit-user-select:text;user-select:text}#q::placeholder{color:#6b5442;opacity:1}
+.bar [data-g][aria-pressed=true]{background:#ffd23f;color:#22180f;border-color:#ffd23f}
 #list{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,40px);grid-auto-columns:max-content;gap:7px;overflow-x:auto;overscroll-behavior:contain;padding:10px 16px 6px;min-height:150px}
 #list .who{touch-action:pan-x;padding-inline:11px}#list small{font-size:13px;color:#6b5442}
 #list>p{grid-row:1/4;align-self:center;font-weight:600;max-width:calc(100vw - 32px)}
@@ -82,7 +83,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 dialog{width:min(420px,calc(100vw - 32px));margin:6vh auto auto;border:0;border-radius:16px;padding:20px;background:light-dark(#fffaf0,#33241a);color:var(--ink);max-height:88%;overflow:auto}
 dialog:focus{outline:0}#fill .top{display:flex;align-items:center;gap:8px;position:sticky;top:-20px;z-index:1;margin:-20px -20px 0;padding:16px 20px 10px;background:light-dark(#fffaf0,#33241a)}#fill .top h2{flex:1;margin:0;overflow-wrap:anywhere}#fill .top small{display:block;font-size:15px;font-weight:600}
 #fill .main{background:var(--sign);color:var(--cream);border-color:var(--sign)}
-#fl-drv{display:block;width:100%;height:50px;margin-top:5px;padding:3px 10px 0;font:600 17px Overpass,sans-serif;border:2px solid var(--wall);border-radius:9px;background:light-dark(#fff,#22180f);color:inherit}
+#fl-drv,#f-g{display:block;width:100%;height:50px;margin-top:5px;padding:3px 10px 0;font:600 17px Overpass,sans-serif;border:2px solid var(--wall);border-radius:9px;background:light-dark(#fff,#22180f);color:inherit}
 #fl-out{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px;min-height:46vh;align-content:start}#fl-out p{grid-column:1/-1}
 .pick{display:flex;align-items:center;gap:6px;text-align:left;min-height:48px!important;padding:3px 6px 1px 8px!important;font-weight:600!important;font-size:14px;letter-spacing:-.01em;line-height:1.1;background:light-dark(#fff,#22180f)!important}.pick b{font-weight:900}.pick span{overflow-wrap:anywhere}
 .pick i{flex:none;width:18px;height:18px;border:2px solid currentColor;border-radius:6px;margin-top:-2px}.pick[aria-pressed=true]{background:#ffd23f!important;color:#22180f}.pick[aria-pressed=true] i{background:#22180f;box-shadow:inset 0 0 0 3px #ffd23f}
@@ -143,7 +144,7 @@ body.lodge #board{display:flex;flex-direction:column}#plan:not(:empty){flex:1 0 
 <main>
  <section id="board" aria-label="Cars and rooms"><div id="msg" hidden></div><div id="plan"></div><div id="cards"></div></section>
  <section id="tray" aria-label="People">
-  <div class="bar" id="find"><input id="q" type="search" placeholder="Find a person" aria-label="Find a person" autocomplete="off"><button id="addp">Add person</button></div>
+  <div class="bar" id="find"><input id="q" type="search" placeholder="Find a person" aria-label="Find a person" autocomplete="off"><button id="addp">Add person</button><button id="g-w" data-g="w" hidden></button><button id="g-m" data-g="m" hidden></button></div>
   <div class="bar" id="picked" hidden><p></p><button id="out">Take out</button><button id="ed">Edit</button><button id="clr">Clear</button></div>
   <div id="list"></div>
  </section>
@@ -190,6 +191,7 @@ function note(ch, old, pre = ''){
     for (const k of ['car', 'room']) { const c2 = k + 's', a = d[k] || null, b = o[k] || null;
       if (a !== b) l.push(a ? `${d.n} → ${name(c2, a)}${k === 'car' && d.drv ? ', driving' : ''}` : `${d.n} taken out of ${name(c2, b)}`);
       else if (k === 'car' && a && !!d.drv !== !!o.drv) l.push(`${d.n} ${d.drv ? 'now drives' : 'no longer drives'} ${name(c2, a)}`); }
+    if (w && (d.g || null) !== (o.g || null)) l.push(d.g ? `${d.n} marked as a ${G[d.g]?.[0]}` : `${d.n} not sorted as boy or girl`);
     if (!!d.own !== !!o.own) l.push(d.own ? `${d.n} comes on their own` : `${d.n} needs a ride`); });
   return ['log/' + newId(), {by: me, at: Date.now(), l: l.slice(0, 80).map(x => pre + x)}];
 }
@@ -215,6 +217,9 @@ const people = () => Object.entries(all('people')).map(([id, p]) => ({id, ...p})
 const spots = k => Object.entries(all(coll(k))).map(([id, s]) => ({id, ...s})).sort((a, b) => a.o - b.o);
 const inside = (P, k, id) => P.filter(p => p[k] === id).sort((a, b) => (a[k+'o']||0) - (b[k+'o']||0));
 /* people with own: true get there by themselves, so they need a bed but no seat */
+/* g is 'w' for girls and 'm' for boys; people without it are not sorted yet and show in both lists */
+const G = {w: ['girl', 'Girls'], m: ['boy', 'Boys']}, sideOf = id => /^gold-([wm])\d$/.exec(id || '')?.[1], fits = (p, g) => !g || !p.g || p.g === g;
+let gen = 'w';
 const needs = p => !(mode === 'car' && p.own && !all('cars')[p.car]);
 const strip = ({id, ...d}) => d;
 const label = p => { const n = esc(p.n), s = esc(p.s); return s && n.includes(s) ? n.replace(s, () => `<b>${s}</b>`) : n; };
@@ -233,8 +238,9 @@ function place(ids, to, asDriver){
     if (asDriver) { if (old) free - come.length > 0 ? set(old, to, false) : set(old, null, false); if (!(who[0][k] === to && who[0].drv)) set(who[0], to, true); }
     come.forEach((p, i) => { if (p[k] !== to || (k === 'car' && p.drv)) set(p, to, false, i); });
   }
+  const wrong = k === 'room' && to ? who.filter(p => !fits(p, sideOf(to))) : [];
   sel.clear();
-  if (ch.size) commit([...ch]); else render();
+  if (!ch.size) render(); else if (commit([...ch]) && wrong.length) toast(`${wrong.map(p => p.n).join(', ')}: marked as ${wrong.length > 1 ? G[wrong[0].g][1].toLowerCase() : 'a ' + G[wrong[0].g][0]}, but this is the ${sideOf(to) === 'w' ? "women's" : "men's"} side.`);
 }
 
 /* ---- drawing ---- */
@@ -294,8 +300,11 @@ function render(){
   $('plan').innerHTML = useMap ? lodge(S, P) : '';
   $('cards').innerHTML = rest.map((s, i) => card(s, i, P)).join('') + (ready() && !useMap ? `<button class="new" id="new">${PLUS}Add ${W.many}</button>` : '') + (S.length && small.matches && !useMap ? `<p class="tip">Tap a ${W.one} to fill it, or drag names up.</p>` : '') + (k === 'car' && P.some(p => !needs(p)) ? `<p class="tip"><b>Coming on their own:</b> ${P.filter(p => !needs(p)).map(p => esc(p.n)).join(', ')}</p>` : '');
   const q = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean), at = p => S.find(s => s.id === p[k]);
-  const L = P.filter(p => q.length ? q.every(w => p.n.toLowerCase().includes(w)) : !ids.has(p[k]) && needs(p));
-  $('list').innerHTML = L.map(p => chip(p, at(p) ? ` <small>in ${esc(at(p).n)}</small>` : needs(p) ? '' : ' <small>on their own</small>')).join('') || (ready() ? `<p>${q.length ? 'No one by that name.' : P.length ? `Everyone has a ${W.seat}.` : 'No people yet. Tap “Add person” to start.'}</p>` : '');
+  const wait = P.filter(p => !ids.has(p[k]) && needs(p));
+  $('addp').hidden = k === 'room';
+  for (const g of ['w', 'm']) { const b = $('g-' + g); b.hidden = k !== 'room'; b.setAttribute('aria-pressed', g === gen); b.textContent = `${G[g][1]} ${wait.filter(p => p.g === g).length}`; }
+  const L = P.filter(p => q.length ? q.every(w => p.n.toLowerCase().includes(w)) : wait.includes(p) && (k === 'car' || fits(p, gen)));
+  $('list').innerHTML = L.map(p => chip(p, at(p) ? ` <small>in ${esc(at(p).n)}</small>` : !needs(p) ? ' <small>on their own</small>' : k === 'room' && !p.g ? ' <small>boy or girl?</small>' : '')).join('') || (ready() ? `<p>${q.length ? 'No one by that name.' : k === 'room' && wait.length ? `All the ${G[gen][1].toLowerCase()} have a bed.` : P.length ? `Everyone has a ${W.seat}.` : 'No people yet. Tap “Add person” to start.'}</p>` : '');
   const one = sel.size === 1 && P.find(p => sel.has(p.id));
   $('find').hidden = sel.size > 0; $('picked').hidden = !sel.size;
   $('picked').firstElementChild.textContent = sel.size ? `${one ? one.n : sel.size + ' people'}: now tap a ${W.one}` : '';
@@ -370,6 +379,7 @@ document.addEventListener('click', e => {
   else if (c('.free')) toast('Drag a person here, or tap a person first.');
   else if (c('#new') || c('#add')) open({t: 'spots'});
   else if (c('#addp')) open({t: 'person', v: {n: $('q').value.trim()}});
+  else if (c('[data-g]')) { gen = c('[data-g]').dataset.g; $('q').value = ''; $('list').scrollLeft = 0; render(); }
   else if (c('#ed')) open({t: 'person', id: [...sel][0]});
   else if (c('#clr')) { sel.clear(); render(); }
   else if (c('#out')) place([...sel], null);
@@ -398,7 +408,7 @@ function open(d){
   let h = '';
   if (d.t === 'spots') h = `<h2>Add ${W.many}</h2>` + text('f-n', 'Name', v.n, d.k === 'car' ? 'Whose car, or leave empty' : 'Room name, or leave empty') + step('f-cap', W.cap, v.cap ?? WORD[d.k].last ?? W.def, 60) + step('f-num', `How many ${W.many} like this`, v.num ?? 1, 30) + acts('Add');
   if (d.t === 'spot') { const s = all(coll(d.k))[d.id]; if (!s) return; h = `<h2>Edit ${W.one}</h2>` + text('f-n', 'Name', v.n ?? s.n) + step('f-cap', W.cap, v.cap ?? s.cap, 60) + acts('Save', `Delete ${W.one}`); }
-  if (d.t === 'person') { const p = d.id && all('people')[d.id]; h = `<h2>${d.id ? 'Edit person' : 'Add person'}</h2>` + text('f-n', 'Name', v.n ?? p?.n) + `<label class="chk"><input id="f-own" type="checkbox"${v.own ?? p?.own ? ' checked' : ''}>Comes on their own, no car seat needed</label>` + acts(d.id ? 'Save' : 'Add', d.id && 'Delete person'); }
+  if (d.t === 'person') { const p = d.id && all('people')[d.id]; h = `<h2>${d.id ? 'Edit person' : 'Add person'}</h2>` + text('f-n', 'Name', v.n ?? p?.n) + `<label class="chk"><input id="f-own" type="checkbox"${v.own ?? p?.own ? ' checked' : ''}>Comes on their own, no car seat needed</label><label for="f-g">For rooms</label><select id="f-g">${[['', 'Not sorted yet'], ['w', 'Girl'], ['m', 'Boy']].map(([x, t]) => `<option value="${x}"${(v.g ?? p?.g ?? (d.id || mode === 'car' ? '' : gen)) === x ? ' selected' : ''}>${t}</option>`).join('')}</select>` + acts(d.id ? 'Save' : 'Add', d.id && 'Delete person'); }
   if (d.t === 'fill') { if (!all(coll(d.k))[d.id]) return; h = `<div id="fill"><div class="top"><h2 id="fl-h"></h2><button type="button" id="fl-ed">Edit</button><button type="button" class="main" id="close">Done</button></div>${d.k === 'car' ? '<label for="fl-drv">Driver</label><select id="fl-drv"></select>' : lodgeIds.has(d.id) ? '<p class="hint">Beds and mattresses are not to be moved.</p>' : ''}<label for="fl-q">Tap to add, tap again to take out</label><input id="fl-q" type="search" value="${esc(v.q)}" placeholder="Find a person"><div id="fl-out"></div></div>`; }
   if (d.t === 'log') h = `<div id="fill"><div class="top"><h2>History</h2><button type="button" class="main" id="close">Done</button></div><div id="log"></div></div>`;
   if (d.t === 'text') h = `<h2>Copy this list</h2><textarea id="f-text" readonly>${esc(v.text)}</textarea><div class="acts"><button type="button" id="close">Close</button></div>`;
@@ -421,7 +431,7 @@ function fill(){
   if (k === 'car') { $('fl-drv').innerHTML = (drv ? '' : `<option value="">${here.length ? 'Choose the driver' : 'Tap people first, then choose'}</option>`) + here.map(p => `<option value="${esc(p.id)}"${p === drv ? ' selected' : ''}>${esc(p.n)}</option>`).join(''); $('fl-drv').disabled = !here.length; }
   /* the order is fixed while the window is open, so nothing moves under the finger */
   v.order ||= [...here, ...P.filter(p => !S[p[k]])].map(p => p.id);
-  const L = [...v.order.map(i => P.find(p => p.id === i)), ...P.filter(p => !v.order.includes(p.id))].filter(p => p && (p[k] === dlg.id || !S[p[k]] && (needs(p) || q)) && p.n.toLowerCase().includes(q));
+  const L = [...v.order.map(i => P.find(p => p.id === i)), ...P.filter(p => !v.order.includes(p.id))].filter(p => p && (p[k] === dlg.id || !S[p[k]] && (needs(p) && (k === 'car' || fits(p, sideOf(dlg.id))) || q)) && p.n.toLowerCase().includes(q));
   $('fl-out').innerHTML = L.map(p => `<button type="button" class="pick" data-in="${esc(p.id)}" aria-pressed="${p[k] === dlg.id}"><i></i><span>${label(p)}</span></button>`).join('') || `<p>${q ? 'No one by that name is waiting.' : `Everyone has a ${W.seat}.`}</p>`;
 }
 const num = id => Math.max(1, Math.min(+$(id).dataset.max, parseInt($(id).value) || 1));
@@ -436,8 +446,8 @@ $('dlg').addEventListener('click', e => {
     const ch = [[`${c}/${d.id}`, null]]; if (d.t === 'spot') inside(P, d.k, d.id).forEach(p => ch.push(['people/' + p.id, {...strip(p), [d.k]: null, ...(d.k === 'car' ? {drv: false} : {})}]));
     sel.clear(); $('dlg').close(); if (commit(ch)) toast(`${it.n} deleted. Tap Undo to bring it back.`); }
 });
-const keep = () => { if (dlg) for (const [k, id] of [['n','f-n'],['cap','f-cap'],['num','f-num']]) if ($(id)) dlg.v[k] = $(id).value; if ($('f-own')) dlg.v.own = $('f-own').checked; };
-$('dlg').addEventListener('change', e => { if (e.target.id === 'fl-drv' && e.target.value) place([e.target.value], dlg.id, true); });
+const keep = () => { if (dlg) for (const [k, id] of [['n','f-n'],['cap','f-cap'],['num','f-num']]) if ($(id)) dlg.v[k] = $(id).value; if ($('f-own')) { dlg.v.own = $('f-own').checked; dlg.v.g = $('f-g').value; } };
+$('dlg').addEventListener('change', e => { keep(); if (e.target.id === 'fl-drv' && e.target.value) place([e.target.value], dlg.id, true); });
 $('dlg').addEventListener('input', e => { if (e.target.id === 'fl-drv') return; keep(); if (dlg?.t === 'fill') { dlg.v.q = $('fl-q').value; fill(); } });
 $('form').addEventListener('submit', e => {
   e.preventDefault(); const d = dlg; if (!d || d.t === 'text' || d.t === 'fill' || d.t === 'log') return; const n = $('f-n').value.trim().replace(/\s+/g, ' ');
@@ -446,14 +456,14 @@ $('form').addEventListener('submit', e => {
     $('dlg').close(); commit(ch); return; }
   if (!n) { $('f-n').focus(); return; }
   if (d.t === 'spot') { const s = all(coll(d.k))[d.id], cap = num('f-cap'); $('dlg').close(); if (s) commit([[`${coll(d.k)}/${d.id}`, {...s, n, cap}]]); return; }
-  const own = $('f-own').checked, p = d.id ? all('people')[d.id] : {car: null, room: null, drv: false}; $('dlg').close(); if (!p) return;
+  const own = $('f-own').checked, g = $('f-g').value || null, p = d.id ? all('people')[d.id] : {car: null, room: null, drv: false}; $('dlg').close(); if (!p) return;
   sel.clear(); if (!d.id) $('q').value = '';
-  if (commit([['people/' + (d.id || newId()), {...p, own, ...(own ? {car: null, drv: false} : {}), n, s: p.s && n.includes(p.s) ? p.s : n.split(' ').pop()}]]) && !d.id) toast(`${n} added.`);
+  if (commit([['people/' + (d.id || newId()), {...p, own, g, ...(own ? {car: null, drv: false} : {}), n, s: p.s && n.includes(p.s) ? p.s : n.split(' ').pop()}]]) && !d.id) toast(`${n} added.`);
 });
 
 /* ---- start ---- */
 async function start(d){
-  if (d?.mode) { mode = d.mode; floor = d.floor || 0; sel = new Set(d.sel); $('q').value = d.q || ''; }
+  if (d?.mode) { mode = d.mode; floor = d.floor || 0; gen = d.gen || 'w'; sel = new Set(d.sel); $('q').value = d.q || ''; }
   render();
   const slow = setTimeout(() => { if (!ready()) $('sum').textContent = 'Your list is taking a while to load. Check your connection.'; }, 10000);
   db = await window.claude?.use?.('db');
@@ -466,7 +476,7 @@ async function start(d){
   }, () => { clearTimeout(slow); fresh[c] = false; $('sum').textContent = 'Lost the connection to your list. Reload the page.'; });
 }
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({mode, floor, sel: [...sel], q: $('q').value, dlg}));
+hot?.snapshot?.(() => ({mode, floor, gen, sel: [...sel], q: $('q').value, dlg}));
 if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
 }
 </script></body></html>
