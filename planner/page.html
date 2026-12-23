@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Car and room planner</title>
+<meta name="claude:search" content="A seating planner for a group trip, built for a phone. All cars, or one floor of a lodge map, show at once with the names inside. People are dragged from a tray or tapped in from a list that opens for each car and room. Has search, undo, a history of who changed what and a copyable list. Also a carpool organizer, seating chart, rooming list or bunk assignment board.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#22180f,#fbeeda);--lot:light-dark(#c3e0f2,#12293b);--line:light-dark(#fff,#315069);--floor:light-dark(#ecd3a8,#2e2118);--room:light-dark(#fffaf0,#43301f);--wall:light-dark(#5b341c,#b98955);--chip:light-dark(#fff8e8,#fbeeda);--sign:#5b341c;--deep:#3f2311;--cream:#fff3d6;--go:#e8432b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}html{-webkit-text-size-adjust:100%}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);background:var(--lot);font:16px/1.3 Overpass,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body.rooms{background:var(--floor)}
+h1,h2,p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+header{flex:none;background:var(--sign);color:var(--cream);padding:10px 16px 12px;box-shadow:0 5px 0 var(--deep);position:relative;z-index:2}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+h1{flex:1 0 100%;font-weight:900;font-size:22px;line-height:1.05}
+header button{min-height:44px;padding:4px 10px 0;border:2px solid var(--cream);border-radius:9px;background:none;font-weight:800}
+header button:disabled{opacity:.4}
+.tabs{flex:1;display:flex}.tabs button{flex:1;border-radius:0}.tabs button:first-child{border-radius:9px 0 0 9px;border-right:0}.tabs button:last-child{border-radius:0 9px 9px 0}
+.tabs [aria-pressed=true],#add{background:var(--cream);color:var(--sign)}
+#hist{min-height:32px;padding:2px 9px 0;border-width:1.5px;font-size:14px}
+#sum{flex:1 0 calc(100% - 90px);width:0;line-height:1.15;font-weight:600;font-size:15px}
+
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+#board{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:22px 16px 40px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:26px 22px;align-items:start;max-width:1240px;margin:auto}
+#msg{max-width:440px;margin:4vh auto 26px;text-align:center;font-weight:600;font-size:17px}#msg h2{font-weight:900;font-size:28px;margin-bottom:8px}
+
+.spot{position:relative;border:0;padding:0;transition:transform .12s}
+.spot h2{font-weight:900;font-size:18px;line-height:1.1;overflow-wrap:anywhere}
+.spot .n{font-size:14px;font-weight:600}
+.head{display:block;width:100%;border:0;background:none;text-align:center;padding:0}
+.seats{display:grid;gap:5px}
+.spot.over{transform:scale(1.04)}.spot.over>.body{outline:5px solid #ffd23f;outline-offset:3px}.spot.no>.body{outline:5px solid var(--go);outline-offset:3px}
+.spot.ready>.body{outline:3px dashed var(--ink);outline-offset:3px}
+
+/* a car seen from above */
+.car{padding:0 5px}
+.car::before,.car::after{content:"";position:absolute;left:0;right:0;height:38px;background:linear-gradient(90deg,#15110e 12px,transparent 12px calc(100% - 12px),#15110e calc(100% - 12px));border-radius:5px}
+.car::before{top:30px}.car::after{bottom:26px}
+.car .body{position:relative;z-index:1;background:linear-gradient(90deg,#0003,transparent 12% 82%,#0004),var(--c);color:#fff;border-radius:48px 48px 24px 24px/40px 40px 24px 24px;padding:0 9px 20px;box-shadow:0 7px 0 #0003}
+.car .body::before,.car .body::after{content:"";position:absolute;height:9px;border-radius:9px}
+.car .body::before{top:5px;left:26px;right:26px;background:linear-gradient(90deg,#fff6c9 24px,transparent 24px calc(100% - 24px),#fff6c9 calc(100% - 24px))}
+.car .body::after{bottom:5px;left:14px;right:14px;background:linear-gradient(90deg,#ff6a55 26px,transparent 26px calc(100% - 26px),#ff6a55 calc(100% - 26px))}
+.car .head{padding:22px 4px 10px;min-height:76px}
+.glass{height:20px;background:linear-gradient(100deg,#9fd3ee 40%,#d9f1fb 41% 52%,#9fd3ee 53%);clip-path:polygon(0 0,100% 0,92% 100%,8% 100%)}
+.car .seats{background:#0006;border-radius:0 0 12px 12px;padding:8px 6px}
+
+/* a room as a floor plan */
+.room .body{position:relative;background:var(--room);border:7px solid var(--wall);border-radius:4px;padding:10px 8px 34px}
+.room .head{padding:2px 2px 10px;min-height:48px}
+.room .body>svg{position:absolute;right:14px;bottom:-7px;width:34px;height:36px;color:var(--wall)}
+.room .body::after{content:"";position:absolute;right:16px;bottom:-7px;width:30px;height:7px;background:var(--floor)}
+.room .who::before{content:"";flex:none;width:9px;align-self:stretch;margin:-1px 1px -1px -3px;border-radius:4px;background:#fff;box-shadow:inset 0 0 0 1.5px #b9a98f}
+
+.who:not(.mini),.free{display:flex;align-items:center;gap:6px;min-height:40px;width:100%;border-radius:9px;padding:4px 8px 2px;font-size:15px;line-height:1.1;text-align:left}
+.who:not(.mini){border:0;background:var(--chip);color:#22180f;font-weight:600;box-shadow:0 2px 0 #0003;touch-action:pan-y;cursor:grab}
+.who b{font-weight:900}.who span{overflow-wrap:anywhere}.who svg,.free svg{width:18px;height:18px;flex:none}
+.who[aria-pressed=true]{background:#ffd23f;box-shadow:0 0 0 3px #22180f}
+.who.lift{opacity:.35}
+.free{border:2px dashed currentColor;background:none;opacity:.75;font-weight:600;font-size:14px}
+.new{min-height:150px;border:3px dashed var(--ink);border-radius:18px;background:none;font-weight:800;font-size:18px;width:100%}
+.new svg{display:block;width:34px;height:34px;margin:0 auto 6px}
+
+#tray{flex:none;background:var(--sign);color:var(--cream);box-shadow:0 -5px 0 var(--deep);padding:12px 0 calc(10px + env(safe-area-inset-bottom,0px));position:relative;z-index:2}
+#tray.over{background:#7b4a2a}
+.bar{display:flex;align-items:center;gap:8px;padding:0 16px;min-height:44px}
+.bar p{flex:1;font-weight:800;font-size:15px;line-height:1.2}
+.bar button{flex:none;min-height:44px;border:2px solid var(--cream);border-radius:9px;background:none;padding:4px 11px 0;font-weight:800;font-size:15px}
+#q{flex:1;height:44px;border:0;border-radius:9px;padding:3px 12px 0;background:var(--cream);color:#22180f;font-weight:600;-webkit-user-select:text;user-select:text}#q::placeholder{color:#6b5442;opacity:1}
+#list{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,40px);grid-auto-columns:max-content;gap:7px;overflow-x:auto;overscroll-behavior:contain;padding:10px 16px 6px;min-height:150px}
+#list .who{touch-action:pan-x;padding-inline:11px}#list small{font-size:13px;color:#6b5442}
+#list>p{grid-row:1/4;align-self:center;font-weight:600;max-width:calc(100vw - 32px)}
+
+#ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;background:#ffd23f;color:#22180f;border-radius:10px;padding:10px 14px 7px;font-weight:800;box-shadow:0 8px 18px #0006;white-space:nowrap}
+#toast{position:fixed;left:50%;top:128px;transform:translateX(-50%);z-index:40;width:max-content;max-width:calc(100vw - 32px);background:#22180f;color:#fff;border-radius:10px;padding:12px 16px 9px;font-weight:600;text-align:center;pointer-events:none}
+dialog{width:min(420px,calc(100vw - 32px));margin:6vh auto auto;border:0;border-radius:16px;padding:20px;background:light-dark(#fffaf0,#33241a);color:var(--ink);max-height:88%;overflow:auto}
+dialog:focus{outline:0}#fill .top{display:flex;align-items:center;gap:8px;position:sticky;top:-20px;z-index:1;margin:-20px -20px 0;padding:16px 20px 10px;background:light-dark(#fffaf0,#33241a)}#fill .top h2{flex:1;margin:0;overflow-wrap:anywhere}#fill .top small{display:block;font-size:15px;font-weight:600}
+#fill .main{background:var(--sign);color:var(--cream);border-color:var(--sign)}
+#fl-drv{display:block;width:100%;height:50px;margin-top:5px;padding:3px 10px 0;font:600 17px Overpass,sans-serif;border:2px solid var(--wall);border-radius:9px;background:light-dark(#fff,#22180f);color:inherit}
+#fl-out{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px;min-height:46vh;align-content:start}#fl-out p{grid-column:1/-1}
+.pick{display:flex;align-items:center;gap:6px;text-align:left;min-height:48px!important;padding:3px 6px 1px 8px!important;font-weight:600!important;font-size:14px;letter-spacing:-.01em;line-height:1.1;background:light-dark(#fff,#22180f)!important}.pick b{font-weight:900}.pick span{overflow-wrap:anywhere}
+.pick i{flex:none;width:18px;height:18px;border:2px solid currentColor;border-radius:6px;margin-top:-2px}.pick[aria-pressed=true]{background:#ffd23f!important;color:#22180f}.pick[aria-pressed=true] i{background:#22180f;box-shadow:inset 0 0 0 3px #ffd23f}
+.ev{border-top:1px solid var(--wall);padding:10px 0 8px}.ev b{font-weight:900}.ev time{font-size:14px;opacity:.8;margin-left:6px}.ev p{overflow-wrap:anywhere}
+#fill .hint{font-size:15px;margin-top:4px}
+dialog::backdrop{background:#22180fb3}
+dialog h2{font-weight:900;font-size:25px;margin-bottom:12px}
+dialog label{display:block;font-weight:800;margin-top:14px}
+dialog input,dialog textarea{display:block;width:100%;height:50px;margin-top:5px;padding:3px 13px 0;font:600 17px Overpass,sans-serif;border:2px solid var(--wall);border-radius:9px;background:light-dark(#fff,#22180f);color:inherit;-webkit-user-select:text;user-select:text}
+dialog textarea{height:260px;padding-top:10px}
+.chk{display:flex!important;align-items:center;gap:10px;min-height:44px}.chk input{width:24px;height:24px;margin:0;flex:none}
+.step{display:grid;grid-template-columns:54px 1fr 54px;gap:8px;margin-top:5px}.step input{margin:0;text-align:center}
+dialog button{min-height:50px;border:2px solid var(--wall);border-radius:9px;background:none;font-weight:800;padding:3px 14px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.acts button{flex:1}.acts .main{flex:1 0 100%;background:var(--sign);color:var(--cream);border-color:var(--sign)}.acts .del{color:light-dark(#b52a16,#ff8f7d);border-color:currentColor}
+
+/* the Gold Lodge map, one floor at a time, seen walking in from the lobby: women's side left, gym in the middle, men's side right */
+body.lodge #board{display:flex;flex-direction:column}#plan:not(:empty){flex:1 0 auto;display:flex;flex-direction:column;width:100%;max-width:1000px;margin:0 auto}
+#floors{display:flex;margin-bottom:8px}
+#floors button{flex:1;min-height:40px;border:2px solid var(--wall);background:var(--room);font-weight:800;font-size:15px;padding:3px 6px 0}#floors button:first-child{border-radius:9px 0 0 9px;border-right:0}#floors button:last-child{border-radius:0 9px 9px 0}
+#floors [aria-pressed=true]{background:var(--wall);color:light-dark(#fff3d6,#22180f)}#floors button.over{background:#ffd23f;color:#22180f}
+.map{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);grid-template-rows:auto auto minmax(max-content,1fr) minmax(max-content,1fr) auto minmax(max-content,.75fr);gap:5px;background:#4a72bf;border:3px solid #14213d;padding:5px;color:#14213d}
+.side{color:#fff;font-weight:900;font-size:16px;line-height:1;text-align:center;padding-top:4px}
+.gym{grid-column:2;grid-row:1/7;background:#e08444;border:2px solid #14213d;display:grid;place-items:center;font-weight:800;font-size:14px}.gym span{writing-mode:vertical-rl;white-space:nowrap}
+.util{background:#6d8fd0;font-weight:700;font-size:13px;line-height:1;padding:3px 2px 0;text-align:center;white-space:nowrap;overflow:hidden}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.map .spot{background:#dfe9fb;border:2px solid #14213d;padding:4px 5px;transform:none}
+.map .head{display:flex;justify-content:space-between;align-items:baseline;gap:4px;min-height:0;padding:2px 1px 3px}.map .head h2{font-size:15px;white-space:nowrap}.map .head .n{font-size:13px;font-weight:700}
+.map .seats{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}.map .pair .seats{grid-template-columns:1fr}
+.map .full{background:#a9bfe8}
+.spot.ready{box-shadow:0 0 0 3px #ffd23f}.map .spot.over,.tile.over{outline:4px solid #ffd23f;outline-offset:0;z-index:3}
+.mini{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:17px;font-weight:600;touch-action:pan-y}
+.tile,.tile .head,.map .spot,.map .head{touch-action:pan-y}
+.mini.on{background:#ffd23f;color:#22180f;border-radius:4px;box-shadow:0 0 0 2px #ffd23f}.mini.lift{opacity:.35}
+.rule{display:none;font-weight:600;font-size:13px;text-align:center;margin:7px 0 0}
+.tip{grid-column:1/-1;text-align:center;font-weight:600;font-size:15px;margin-top:4px}
+/* small cars, so that all of them show at once on a phone */
+.tile{position:relative;background:linear-gradient(90deg,#0003,transparent 10% 86%,#0003),var(--c);color:#fff;border-radius:20px 20px 9px 9px;padding:0 5px 7px;min-height:122px;box-shadow:0 4px 0 #0003;cursor:pointer}
+.tile .head{padding:9px 2px 4px;min-height:57px}.tile [data-seat=drv] .mini{font-weight:900}.tile h2{font-size:13px;line-height:1.05}.tile .n{font-size:13px;font-weight:700}
+.tile .glass{height:8px}.tile .seats{display:block;background:#0006;border-radius:0 0 6px 6px;padding:4px 5px;min-height:62px}
+.tile .nodrv{opacity:.85;font-style:italic}.dots{display:flex;flex-wrap:wrap;gap:4px;padding:4px 0 2px}.dots i{width:9px;height:9px;border:1.5px solid #fff;border-radius:3px}
+@media(max-width:819px){h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}#board{padding:10px 12px 14px}header{padding:8px 12px 7px;gap:6px 8px}
+ #cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px}body.lodge #cards{margin-top:14px;width:100%}.new{min-height:122px;font-size:14px;border-width:2px;padding:4px}
+ #list{grid-template-rows:repeat(2,40px);min-height:103px}#list>p{grid-row:1/3}}
+@media(min-width:820px){h1{flex:1}.tabs{flex:0 0 300px}
+ .rule{display:block}.map{grid-template-columns:minmax(0,1fr) 70px minmax(0,1fr);gap:8px;padding:8px}.gym{font-size:20px}.mini{font-size:15px;line-height:24px;cursor:grab}.map .head h2{font-size:18px}.map .head .n{font-size:15px}.side{font-size:19px}
+ main{flex-direction:row-reverse}#tray{width:330px;display:flex;flex-direction:column;box-shadow:5px 0 0 var(--deep)}
+ #list{flex:1;grid-auto-flow:row;grid-template-rows:none;grid-auto-rows:min-content;grid-template-columns:1fr;grid-auto-columns:auto;overflow:hidden auto}#list .who{touch-action:pan-y}#list>p{grid-row:auto}
+ #board{padding:28px 30px 60px}#cards{grid-template-columns:repeat(auto-fill,minmax(185px,1fr))}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header>
+ <h1>Car and room planner</h1>
+ <div class="tabs"><button id="t-car" aria-pressed="true">Cars</button><button id="t-room" aria-pressed="false">Rooms</button></div>
+ <button id="undo" disabled>Undo</button><button id="copy">Copy</button><button id="add">Add</button>
+ <p id="sum" aria-live="polite">Loading your list…</p><button id="hist">History</button>
+</header>
+<main>
+ <section id="board" aria-label="Cars and rooms"><div id="msg" hidden></div><div id="plan"></div><div id="cards"></div></section>
+ <section id="tray" aria-label="People">
+  <div class="bar" id="find"><input id="q" type="search" placeholder="Find a person" aria-label="Find a person" autocomplete="off"><button id="addp">Add person</button></div>
+  <div class="bar" id="picked" hidden><p></p><button id="out">Take out</button><button id="ed">Edit</button><button id="clr">Clear</button></div>
+  <div id="list"></div>
+ </section>
+</main>
+<div id="ghost" hidden></div><div id="toast" role="status" hidden></div>
+<dialog id="dlg" tabindex="-1" autofocus><form id="form" autocomplete="off"></form></dialog>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const PAINT = ['#d63a24','#1c6fb3','#1f6b4c','#b4570f','#6a4a94','#55616c','#a32f5b','#0e7480'];
+const WHEEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10h6.7M13.8 10h6.7M12 14v7"/></svg>';
+const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>';
+const DOOR = '<svg viewBox="0 0 34 36" aria-hidden="true"><path d="M2 34V4C18 4 31 17 32 34" stroke-width="2.5"/></svg>';
+const WORD = {car:{one:'car',many:'cars',Many:'Cars',cap:'Seats, counting the driver',seat:'seat',seats:'seats',def:5}, room:{one:'room',many:'rooms',Many:'Rooms',cap:'Beds',seat:'bed',seats:'beds',def:4}};
+
+/* ---- saved data: people {n,s,car,room,drv,o}, cars and rooms {n,cap,o} ---- */
+/* log {by: user id, at, l: [lines]} is the history of who changed what */
+const srv = {people:{}, cars:{}, rooms:{}, log:{}}, fresh = {}, queue = new Map(), hist = [];
+let user = null, me = null, names = {}, dlg = null, db = null, mode = 'car', sel = new Set(), drag = null, dirty = false, pumping = false, problem = '';
+const coll = k => k === 'car' ? 'cars' : 'rooms';
+const ready = () => fresh.people && fresh.cars && fresh.rooms;
+function all(c){ const o = {...srv[c]}; for (const [p, d] of queue) { const [a, id] = p.split('/'); if (a === c) { if (d) o[id] = d; else delete o[id]; } } return o; }
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function commit(ch){
+  if (!ready()) { toast('Still loading, try again in a moment.'); return false; }
+  const old = ch.map(([p]) => at(p)); hist.push(ch.map(([p, d], i) => [p, old[i], d])); if (hist.length > 60) hist.shift();
+  put([...ch, note(ch, old)]); return true;
+}
+const at = p => { const [c, id] = p.split('/'); return all(c)[id] || null; };
+const same = (a, b) => { const f = o => o && JSON.stringify(Object.entries(o).filter(e => e[1] != null && e[1] !== false).sort()); return f(a) === f(b); };
+function undo(){
+  const h = hist.pop(); if (!h) return;
+  if (h.some(([p, , now]) => !same(at(p), now))) { toast('Someone has changed this since, so it can’t be undone.'); render(); return; }
+  const ch = h.map(([p, was]) => [p, was]); put([...ch, note(ch, h.map(x => x[2]), 'Undo: ')]); toast('Undone.');
+}
+function note(ch, old, pre = ''){
+  const l = [], into = Object.fromEntries(ch), name = (c, id, was) => (into[`${c}/${id}`] || at(`${c}/${id}`) || {}).n || was || 'a deleted one';
+  ch.forEach(([p, d], i) => { const [c] = p.split('/'), w = old[i];
+    if (!d || !w) { if (d || w) l.push(`${d ? 'Added' : 'Deleted'} ${(d || w).n}`); if (!d || !w || c !== 'people') { if (c !== 'people' || !d) return; } }
+    const o = w || {}; if (w && d.n !== o.n) l.push(`Renamed ${o.n} to ${d.n}`);
+    if (c !== 'people') { if (d.cap !== o.cap) l.push(`${d.n}: ${o.cap} to ${d.cap} ${c === 'cars' ? 'seats' : 'beds'}`); return; }
+    for (const k of ['car', 'room']) { const c2 = k + 's', a = d[k] || null, b = o[k] || null;
+      if (a !== b) l.push(a ? `${d.n} → ${name(c2, a)}${k === 'car' && d.drv ? ', driving' : ''}` : `${d.n} taken out of ${name(c2, b)}`);
+      else if (k === 'car' && a && !!d.drv !== !!o.drv) l.push(`${d.n} ${d.drv ? 'now drives' : 'no longer drives'} ${name(c2, a)}`); }
+    if (!!d.own !== !!o.own) l.push(d.own ? `${d.n} comes on their own` : `${d.n} needs a ride`); });
+  return ['log/' + newId(), {by: me, at: Date.now(), l: l.slice(0, 80).map(x => pre + x)}];
+}
+function put(ch){ for (const [p, d] of ch) { queue.delete(p); queue.set(p, d); } render(); pump(); }
+async function pump(){
+  if (pumping) return; pumping = true; let tries = 0;
+  while (queue.size) {
+    const [p, d] = queue.entries().next().value, [c, id] = p.split('/');
+    try { await (d ? db.doc(p).set(d) : db.doc(p).delete());
+      if (d) srv[c][id] = d; else delete srv[c][id];
+      if (queue.get(p) === d) queue.delete(p); tries = 0; problem = '';
+    } catch (e) {
+      if (['unavailable','resource_exhausted'].includes(e?.code) && ++tries < 8) { problem = 'Saving is slow, keep this page open.'; summary(); await new Promise(r => setTimeout(r, Math.min(8000, 400 * 2 ** tries) + Math.random() * 300)); continue; }
+      queue.clear(); hist.length = 0; problem = 'The last change was not saved.'; toast('That change could not be saved. You need edit access and a connection.'); tries = 0;
+    }
+    summary();
+  }
+  pumping = false; render();
+}
+
+/* ---- reading the plan ---- */
+const people = () => Object.entries(all('people')).map(([id, p]) => ({id, ...p})).sort((a, b) => (a.s||a.n).localeCompare(b.s||b.n, 'uk') || a.n.localeCompare(b.n, 'uk'));
+const spots = k => Object.entries(all(coll(k))).map(([id, s]) => ({id, ...s})).sort((a, b) => a.o - b.o);
+const inside = (P, k, id) => P.filter(p => p[k] === id).sort((a, b) => (a[k+'o']||0) - (b[k+'o']||0));
+/* people with own: true get there by themselves, so they need a bed but no seat */
+const needs = p => !(mode === 'car' && p.own && !all('cars')[p.car]);
+const strip = ({id, ...d}) => d;
+const label = p => { const n = esc(p.n), s = esc(p.s); return s && n.includes(s) ? n.replace(s, () => `<b>${s}</b>`) : n; };
+
+function place(ids, to, asDriver){
+  const k = mode, P = people(), who = ids.map(i => P.find(p => p.id === i)).filter(Boolean), ch = new Map(), t = to && all(coll(k))[to];
+  if (!who.length || (to && !t)) return;
+  const set = (p, spot, drv, i = 0) => { const d = {...strip(p), [k]: spot, [k+'o']: Date.now() + i}; if (k === 'car') { d.drv = drv; if (spot) d.own = false; } ch.set('people/' + p.id, d); };
+  if (!to) who.filter(p => p[k]).forEach(p => set(p, null, false));
+  else {
+    const rest = inside(P, k, to).filter(p => !ids.includes(p.id)), room = k === 'car' ? t.cap - 1 : t.cap;
+    let riders = rest.filter(p => k !== 'car' || !p.drv), old = rest.find(p => k === 'car' && p.drv), come = who;
+    if (asDriver) { come = who.slice(1); }
+    const free = room - riders.length;
+    if (come.length > free) { toast(free > 0 ? `${t.n} has ${free} free ${free === 1 ? 'seat' : 'seats'} and you picked ${come.length} people.`.replace(/seats?/, w => k === 'room' ? w.replace('seat','bed') : w) : k === 'car' && !old ? `Only the driver's seat is left in ${t.n}. Open the car and choose who drives.` : `${t.n} is full.`); return; }
+    if (asDriver) { if (old) free - come.length > 0 ? set(old, to, false) : set(old, null, false); if (!(who[0][k] === to && who[0].drv)) set(who[0], to, true); }
+    come.forEach((p, i) => { if (p[k] !== to || (k === 'car' && p.drv)) set(p, to, false, i); });
+  }
+  sel.clear();
+  if (ch.size) commit([...ch]); else render();
+}
+
+/* ---- drawing ---- */
+const small = matchMedia('(max-width:819px)');
+let floor = 0, short = {};
+/* first name plus just enough of the surname to tell people apart */
+function shorten(P){
+  const cut = p => { const f = (p.s && p.s !== p.n ? p.n.replace(p.s, '') : '').replace(/\(.*?\)/g, '').trim(); return [f, p.s || p.n]; }, A = P.map(p => [p.id, ...cut(p)]); short = {};
+  for (const [id, f, s] of A) { if (!f) { short[id] = s; continue; } if (f.length > 6 && A.filter(a => a[1] === f).length === 1) { short[id] = f; continue; } const same = A.filter(a => a[0] !== id && a[1] === f && a[2] !== s).map(a => a[2]); let n = 1; while (n < s.length && same.some(x => x.slice(0, n) === s.slice(0, n))) n++; short[id] = f + ' ' + s.slice(0, n) + (n < s.length ? '.' : ''); }
+}
+const mini = p => `<span class="who mini${sel.has(p.id) ? ' on' : ''}" data-p="${esc(p.id)}" title="${esc(p.n)}">${esc(short[p.id])}</span>`;
+const chip = (p, extra = '', icon = '') => `<button class="who" data-p="${esc(p.id)}" aria-pressed="${sel.has(p.id)}">${icon}<span>${label(p)}${extra}</span></button>`;
+function card(s, i, P){
+  const k = mode, W = WORD[k], here = inside(P, k, s.id), drv = k === 'car' && here.find(p => p.drv), rest = here.filter(p => p !== drv);
+  const room = k === 'car' ? s.cap - 1 : s.cap, free = Math.max(0, room - rest.length), over = here.length - s.cap;
+  const seats = (k === 'car' ? drv ? `<div data-seat="drv">${chip(drv, '', WHEEL)}</div>` : `<button class="free" data-seat="drv">${WHEEL}Driver</button>` : '')
+    + rest.map(p => chip(p)).join('') + `<button class="free" data-seat="any">Free ${W.seat}</button>`.repeat(k === 'car' ? free : Math.min(free, 1)).replace('Free bed<', free === 1 ? 'Free bed<' : free + ' free beds<');
+  const head = `<button class="head" data-open="${esc(s.id)}"><h2>${esc(s.n)}</h2><span class="n">${over > 0 ? `${over} too many` : `${here.length} of ${s.cap} ${W.seats}`}</span></button>`;
+  if (k === 'car' && small.matches) return `<article class="spot tile${sel.size ? ' ready' : ''}" data-s="${esc(s.id)}" style="--c:${PAINT[i % PAINT.length]}">${head.replace(' seats</span>', '</span>')}<div class="glass"></div><div class="seats">${drv ? `<div data-seat="drv">${mini(drv)}</div>` : '<span class="mini nodrv" data-seat="drv">Driver?</span>'}${rest.map(mini).join('')}${free ? `<div class="dots">${'<i></i>'.repeat(free)}</div>` : ''}</div></article>`;
+  return `<article class="spot ${k}${sel.size ? ' ready' : ''}" data-s="${esc(s.id)}" style="--c:${PAINT[i % PAINT.length]}"><div class="body">${head}${k === 'car' ? '<div class="glass"></div>' : ''}<div class="seats">${seats}</div>${k === 'room' ? DOOR : ''}</div></article>`;
+}
+/* Rooms from the lobby inwards, copied from the retreat center's floor plan. The room ids are gold-m1, gold-w1 and so on.
+   Rm 3 is against the gym and Rm 4 against the outside wall. */
+const LODGE = [['Main floor', 1, 2, [3, 4]], ['Upper floor', 5, 6, 7]];
+const lodgeIds = new Set(LODGE.flatMap(([, ...r]) => r.flat().flatMap(n => ['gold-m' + n, 'gold-w' + n])));
+function lodge(S, P){
+  const room = (side, n, at = '') => {
+    const s = S.find(s => s.id === `gold-${side}${n}`); if (!s) return `<div class="util" ${at}>Rm ${n}, not used</div>`;
+    const here = inside(P, 'room', s.id);
+    return `<article class="spot${sel.size ? ' ready' : ''}${here.length >= s.cap ? ' full' : ''}" data-s="${esc(s.id)}" ${at}><button class="head" data-open="${esc(s.id)}"><h2>${esc(s.n.replace(/^(Wom|M)en's /, ''))}</h2><span class="n">${here.length}/${s.cap}</span></button><div class="seats">${here.map(mini).join('')}</div></article>`; };
+  const wing = (side, col, [, a, b, c]) => { const at = r => `style="grid-column:${col};grid-row:${r}"`;
+    return `<div class="side" ${at(1)}>${side === 'm' ? "Men's side" : "Women's side"}</div><div class="util" ${at(2)}>Restroom, stairs</div>${room(side, a, at(3))}${room(side, b, at(4))}<div class="util" ${at(5)}>Shower</div>` +
+      (Array.isArray(c) ? `<div class="pair" ${at(6)}>${(side === 'w' ? [c[1], c[0]] : c).map(n => room(side, n)).join('')}</div>` : room(side, c, at(6))); };
+  const count = r => { const on = S.filter(s => r.slice(1).flat().some(n => s.id === 'gold-m' + n || s.id === 'gold-w' + n)); return `${on.reduce((n, s) => n + inside(P, 'room', s.id).length, 0)}/${on.reduce((n, s) => n + s.cap, 0)}`; };
+  return '<div id="floors">' + LODGE.map((r, i) => `<button data-floor="${i}" aria-pressed="${i === floor}">${r[0]} ${count(r)}</button>`).join('') + '</div>' +
+    LODGE.map((r, i) => `<div class="map" id="floor-${i}"${i === floor ? '' : ' hidden'}>${wing('w', 1, r)}<div class="gym"><span>Gymnasium</span></div>${wing('m', 3, r)}</div>`).join('') + '<p class="rule">Beds and mattresses are not to be moved.</p>';
+}
+function goFloor(i){ floor = +i; LODGE.forEach((_, j) => { $('floor-' + j).hidden = j !== floor; document.querySelector(`[data-floor="${j}"]`).setAttribute('aria-pressed', j === floor); }); }
+function summary(){
+  const A = people(), P = A.filter(needs), S = spots(mode), W = WORD[mode], inn = P.filter(p => S.some(s => s.id === p[mode])).length, cap = S.reduce((a, s) => a + s.cap, 0);
+  if (!ready()) return;
+  $('sum').textContent = problem || `${inn} of ${P.length} placed. ` + (cap < P.length ? `${P.length - cap} more ${W.seats} needed.` : `${cap} ${W.seats}, enough for all.`);
+}
+function render(){
+  if (drag?.on) { dirty = true; return; } dirty = false;
+  const k = mode, W = WORD[k], P = people(), S = spots(k), ids = new Set(S.map(s => s.id));
+  $('list').hidden = small.matches && ready() && P.length > 0 && !P.some(p => !ids.has(p[k]) && needs(p)) && !$('q').value.trim();
+  shorten(P);
+  for (const i of sel) if (!P.some(p => p.id === i)) sel.delete(i);
+  document.body.classList.toggle('rooms', k === 'room');
+  $('t-car').setAttribute('aria-pressed', k === 'car'); $('t-room').setAttribute('aria-pressed', k === 'room');
+  $('add').setAttribute('aria-label', 'Add ' + W.many); $('undo').disabled = !hist.length;
+  $('msg').hidden = !ready() || S.length > 0;
+  $('msg').innerHTML = `<h2>No ${W.many} yet</h2><p>Add your ${W.many} with their ${W.seats}, then drag people up from the tray.</p>`;
+  const useMap = k === 'room' && S.some(s => lodgeIds.has(s.id)), rest = useMap ? S.filter(s => !lodgeIds.has(s.id)) : S;
+  document.body.classList.toggle('lodge', useMap);
+  $('plan').innerHTML = useMap ? lodge(S, P) : '';
+  $('cards').innerHTML = rest.map((s, i) => card(s, i, P)).join('') + (ready() && !useMap ? `<button class="new" id="new">${PLUS}Add ${W.many}</button>` : '') + (S.length && small.matches && !useMap ? `<p class="tip">Tap a ${W.one} to fill it, or drag names up.</p>` : '') + (k === 'car' && P.some(p => !needs(p)) ? `<p class="tip"><b>Coming on their own:</b> ${P.filter(p => !needs(p)).map(p => esc(p.n)).join(', ')}</p>` : '');
+  const q = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean), at = p => S.find(s => s.id === p[k]);
+  const L = P.filter(p => q.length ? q.every(w => p.n.toLowerCase().includes(w)) : !ids.has(p[k]) && needs(p));
+  $('list').innerHTML = L.map(p => chip(p, at(p) ? ` <small>in ${esc(at(p).n)}</small>` : needs(p) ? '' : ' <small>on their own</small>')).join('') || (ready() ? `<p>${q.length ? 'No one by that name.' : P.length ? `Everyone has a ${W.seat}.` : 'No people yet. Tap “Add person” to start.'}</p>` : '');
+  const one = sel.size === 1 && P.find(p => sel.has(p.id));
+  $('find').hidden = sel.size > 0; $('picked').hidden = !sel.size;
+  $('picked').firstElementChild.textContent = sel.size ? `${one ? one.n : sel.size + ' people'}: now tap a ${W.one}` : '';
+  $('ed').hidden = !one; $('out').hidden = !P.some(p => sel.has(p.id) && ids.has(p[k]));
+  summary(); if (dlg?.t === 'fill') fill(); if (dlg?.t === 'log') history();
+}
+small.addEventListener('change', () => render());
+let tt; function toast(s){ ($('dlg').open ? $('dlg') : document.body).append($('toast')); $('toast').textContent = s; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 3800); }
+
+/* ---- dragging, by finger or mouse ----
+   Swiping along the list scrolls it; pulling across it, or holding still, picks the person up. */
+let skipClick = 0;
+/* the names on small cars and rooms are thin, so a finger that lands beside one still gets it */
+function near(e){
+  const box = e.pointerType !== 'mouse' && e.target.closest?.('.tile,.map .spot'); if (!box) return null;
+  const d = w => { const r = w.getBoundingClientRect(); return Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)); };
+  const w = [...box.querySelectorAll('.who')].sort((a, b) => d(a) - d(b))[0]; return w && d(w) < 16 ? w : null;
+}
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest?.('.who') || near(e); if (!el || drag || e.button || !e.isPrimary) return;
+  const sideways = el.closest('#list') && !matchMedia('(min-width:820px)').matches;
+  drag = {el, id: el.dataset.p, pid: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', sideways, on: false};
+  if (drag.touch) drag.hold = setTimeout(lift, 260);
+});
+function lift(){
+  const d = drag; if (!d || d.on) return; clearTimeout(d.hold); d.on = true;
+  d.ids = sel.has(d.id) ? [...sel] : [d.id];
+  document.querySelectorAll('.who').forEach(w => w.classList.toggle('lift', d.ids.includes(w.dataset.p)));
+  $('ghost').textContent = d.ids.length > 1 ? d.ids.length + ' people' : all('people')[d.id]?.n; $('ghost').hidden = false;
+  move(); requestAnimationFrame(creep);
+}
+function move(){
+  const d = drag, g = $('ghost'), w = g.offsetWidth;
+  g.style.transform = `translate(${Math.max(4, Math.min(innerWidth - w - 4, d.x - w / 2))}px,${d.y - (d.touch ? 62 : 20)}px)`;
+  const el = document.elementFromPoint(d.x, d.y), spot = el?.closest('.spot'), tray = el?.closest('#tray');
+  if (spot !== d.spot || tray !== d.tray) { document.querySelectorAll('.over').forEach(x => x.classList.remove('over')); spot?.classList.add('over'); if (tray) tray.classList.add('over'); }
+  const fl = el?.closest('[data-floor]'); if (fl !== d.floor) { d.floor = fl; if (fl) { fl.classList.add('over'); goFloor(fl.dataset.floor); } }
+  d.spot = spot; d.tray = tray; d.seat = el?.closest('[data-seat]')?.dataset.seat;
+}
+function creep(){
+  if (!drag?.on) return; const b = $('board'), r = b.getBoundingClientRect(), {x, y} = drag, z = 48;
+  const v = x <= r.left || drag.floor ? 0 : y < r.top + z ? y - r.top - z : y > r.bottom - z && y < r.bottom ? y - r.bottom + z : 0;
+  if (!v) drag.edge = 0; else { drag.edge ||= Date.now(); if (Date.now() - drag.edge > 300) { b.scrollTop += Math.max(-14, v / 5); move(); } }
+  requestAnimationFrame(creep);
+}
+document.addEventListener('pointermove', e => {
+  const d = drag; if (!d || e.pointerId !== d.pid) return; d.x = e.clientX; d.y = e.clientY;
+  if (!d.on) { const dx = Math.abs(d.x - d.x0), dy = Math.abs(d.y - d.y0), across = d.sideways ? dy : dx, along = d.sideways ? dx : dy;
+    if (!d.touch ? dx + dy > 5 : across > 5 && across > along * .55) lift(); else if (d.touch && along > 10) { clearTimeout(d.hold); drag = null; } }
+  else move();
+});
+function drop(e, cancel){
+  const d = drag; if (!d || e.pointerId !== d.pid) return; clearTimeout(d.hold); drag = null; if (!d.on) return;
+  skipClick = Date.now(); $('ghost').hidden = true;
+  document.querySelectorAll('.over,.lift').forEach(x => x.classList.remove('over', 'lift'));
+  if (!cancel && d.el.matches('.mini') && Math.hypot(d.x - d.x0, d.y - d.y0) < 8 && small.matches) { render(); open({t: 'fill', id: d.el.closest('.spot').dataset.s}); return; }
+  if (!cancel && d.spot) place(d.ids, d.spot.dataset.s, d.seat === 'drv'); else if (!cancel && d.tray) place(d.ids, null); else render();
+  if (dirty) render();
+}
+document.addEventListener('pointerup', e => drop(e)); document.addEventListener('pointercancel', e => drop(e, true));
+document.addEventListener('touchmove', e => { if (drag?.on && e.cancelable) e.preventDefault(); }, {passive: false});
+document.addEventListener('contextmenu', e => { if (e.target.closest('.who')) e.preventDefault(); });
+
+/* ---- taps ---- */
+document.addEventListener('click', e => {
+  if (Date.now() - skipClick < 350) { e.preventDefault(); return; }
+  const c = s => e.target.closest(s), p = c('.who'), spot = c('.spot');
+  if (p && !(spot && p.classList.contains('mini') && (small.matches || sel.size))) { const i = p.dataset.p, inList = p.closest('#list'); sel.has(i) ? sel.delete(i) : sel.add(i); render(); [...document.querySelectorAll((inList ? '#list' : '#board') + ' .who')].find(x => x.dataset.p === i)?.focus({preventScroll: true}); if (inList && sel.has(i)) { const at = all('people')[i][mode]; if (mode === 'room' && lodgeIds.has(at) && $('floor-0')) goFloor(LODGE[1].includes(+at.slice(-1)) ? 1 : 0); } if (inList && sel.has(i)) [...document.querySelectorAll('#board .who')].find(x => x.dataset.p === i)?.scrollIntoView({block: 'nearest'}); }
+  else if (spot && sel.size) place([...sel], spot.dataset.s, c('[data-seat]')?.dataset.seat === 'drv');
+  else if (c('[data-open]') || (spot && (small.matches || !c('.free')))) open({t: 'fill', id: spot.dataset.s});
+  else if (c('[data-floor]')) goFloor(c('[data-floor]').dataset.floor);
+  else if (c('.free')) toast('Drag a person here, or tap a person first.');
+  else if (c('#new') || c('#add')) open({t: 'spots'});
+  else if (c('#addp')) open({t: 'person', v: {n: $('q').value.trim()}});
+  else if (c('#ed')) open({t: 'person', id: [...sel][0]});
+  else if (c('#clr')) { sel.clear(); render(); }
+  else if (c('#out')) place([...sel], null);
+  else if (c('#t-car') || c('#t-room')) { mode = c('#t-car') ? 'car' : 'room'; sel.clear(); $('board').scrollTop = 0; render(); }
+  else if (c('#undo')) undo();
+  else if (c('#hist')) open({t: 'log'});
+  else if (c('#copy')) copy();
+});
+$('q').addEventListener('input', () => { $('list').scrollLeft = 0; render(); });
+
+function copy(){
+  const k = mode, P = people(), S = spots(k), ids = new Set(S.map(s => s.id));
+  const out = S.map(s => { const h = inside(P, k, s.id), d = k === 'car' && h.find(p => p.drv); return `${s.n} (${h.length} of ${s.cap})\n` + (d ? `Driver: ${d.n}\n` : '') + h.filter(p => p !== d).map(p => '- ' + p.n).join('\n'); });
+  const own = P.filter(p => !needs(p)); if (own.length) out.push(`Coming on their own (${own.length})\n` + own.map(p => '- ' + p.n).join('\n'));
+  const left = P.filter(p => !ids.has(p[k]) && needs(p)); if (left.length) out.push(`Not placed yet (${left.length})\n` + left.map(p => '- ' + p.n).join('\n'));
+  const text = `${WORD[k].Many}\n\n` + out.map(x => x.trim()).join('\n\n');
+  Promise.resolve().then(() => navigator.clipboard.writeText(text)).then(() => toast(`${WORD[k].Many} list copied. Paste it anywhere.`), () => open({t: 'text', v: {text}}));
+}
+
+/* ---- the add and edit window ---- */
+const step = (id, lab, v, max) => `<label for="${id}">${lab}</label><div class="step"><button type="button" data-d="-1" aria-label="Less">−</button><input id="${id}" inputmode="numeric" value="${esc(v)}" data-max="${max}"><button type="button" data-d="1" aria-label="More">+</button></div>`;
+const text = (id, lab, v, ph = '') => `<label for="${id}">${lab}</label><input id="${id}" value="${esc(v)}" placeholder="${esc(ph)}" maxlength="60">`;
+function open(d){
+  if (!ready() && d.t !== 'text') { toast('Still loading, try again in a moment.'); return; }
+  dlg = d; const W = WORD[d.k ||= mode], v = d.v ||= {}, acts = (main, del) => `<div class="acts"><button class="main">${main}</button>${del ? `<button type="button" class="del" id="del">${del}</button>` : ''}<button type="button" id="close">Cancel</button></div>`;
+  let h = '';
+  if (d.t === 'spots') h = `<h2>Add ${W.many}</h2>` + text('f-n', 'Name', v.n, d.k === 'car' ? 'Whose car, or leave empty' : 'Room name, or leave empty') + step('f-cap', W.cap, v.cap ?? WORD[d.k].last ?? W.def, 60) + step('f-num', `How many ${W.many} like this`, v.num ?? 1, 30) + acts('Add');
+  if (d.t === 'spot') { const s = all(coll(d.k))[d.id]; if (!s) return; h = `<h2>Edit ${W.one}</h2>` + text('f-n', 'Name', v.n ?? s.n) + step('f-cap', W.cap, v.cap ?? s.cap, 60) + acts('Save', `Delete ${W.one}`); }
+  if (d.t === 'person') { const p = d.id && all('people')[d.id]; h = `<h2>${d.id ? 'Edit person' : 'Add person'}</h2>` + text('f-n', 'Name', v.n ?? p?.n) + `<label class="chk"><input id="f-own" type="checkbox"${v.own ?? p?.own ? ' checked' : ''}>Comes on their own, no car seat needed</label>` + acts(d.id ? 'Save' : 'Add', d.id && 'Delete person'); }
+  if (d.t === 'fill') { if (!all(coll(d.k))[d.id]) return; h = `<div id="fill"><div class="top"><h2 id="fl-h"></h2><button type="button" id="fl-ed">Edit</button><button type="button" class="main" id="close">Done</button></div>${d.k === 'car' ? '<label for="fl-drv">Driver</label><select id="fl-drv"></select>' : lodgeIds.has(d.id) ? '<p class="hint">Beds and mattresses are not to be moved.</p>' : ''}<label for="fl-q">Tap to add, tap again to take out</label><input id="fl-q" type="search" value="${esc(v.q)}" placeholder="Find a person"><div id="fl-out"></div></div>`; }
+  if (d.t === 'log') h = `<div id="fill"><div class="top"><h2>History</h2><button type="button" class="main" id="close">Done</button></div><div id="log"></div></div>`;
+  if (d.t === 'text') h = `<h2>Copy this list</h2><textarea id="f-text" readonly>${esc(v.text)}</textarea><div class="acts"><button type="button" id="close">Close</button></div>`;
+  $('form').innerHTML = h; if (!$('dlg').open) $('dlg').showModal(); $('dlg').scrollTop = 0; $('dlg').focus();
+  if (d.t === 'person') $('f-n').focus();
+  if (d.t === 'fill') fill();
+  if (d.t === 'log') history();
+}
+async function history(){
+  const L = Object.values(all('log')).sort((a, b) => b.at - a.at).slice(0, 150), ids = [...new Set(L.map(x => x.by).filter(Boolean))];
+  const draw = () => { if ($('log')) $('log').innerHTML = L.map(x => `<div class="ev"><b>${x.by && x.by === me ? 'You' : esc(names[x.by] || 'Someone')}</b> <time>${esc(new Date(x.at).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}))}</time>${(x.l || []).map(t => `<p>${esc(t)}</p>`).join('')}</div>`).join('') || '<p>Changes made from now on show up here, with who made them.</p>'; };
+  draw();
+  if (user && ids.some(i => !(i in names))) { const ps = await user.profiles(ids); for (const i of ids) names[i] = ps?.[i]?.name || ''; draw(); }
+}
+/* one car or room, big enough for fingers: who is in it, and everyone who still needs a place */
+function fill(){
+  const k = dlg.k, W = WORD[k], S = all(coll(k)), s = S[dlg.id]; if (!s || k !== mode) { $('dlg').close(); return; }
+  const P = people(), here = inside(P, k, dlg.id), drv = here.find(p => p.drv), q = $('fl-q').value.trim().toLowerCase(), v = dlg.v;
+  $('fl-h').innerHTML = `${esc(s.n)}<small>${here.length} of ${s.cap} ${W.seats} taken</small>`;
+  if (k === 'car') { $('fl-drv').innerHTML = (drv ? '' : `<option value="">${here.length ? 'Choose the driver' : 'Tap people first, then choose'}</option>`) + here.map(p => `<option value="${esc(p.id)}"${p === drv ? ' selected' : ''}>${esc(p.n)}</option>`).join(''); $('fl-drv').disabled = !here.length; }
+  /* the order is fixed while the window is open, so nothing moves under the finger */
+  v.order ||= [...here, ...P.filter(p => !S[p[k]])].map(p => p.id);
+  const L = [...v.order.map(i => P.find(p => p.id === i)), ...P.filter(p => !v.order.includes(p.id))].filter(p => p && (p[k] === dlg.id || !S[p[k]] && (needs(p) || q)) && p.n.toLowerCase().includes(q));
+  $('fl-out').innerHTML = L.map(p => `<button type="button" class="pick" data-in="${esc(p.id)}" aria-pressed="${p[k] === dlg.id}"><i></i><span>${label(p)}</span></button>`).join('') || `<p>${q ? 'No one by that name is waiting.' : `Everyone has a ${W.seat}.`}</p>`;
+}
+const num = id => Math.max(1, Math.min(+$(id).dataset.max, parseInt($(id).value) || 1));
+$('dlg').addEventListener('close', () => dlg = null);
+$('dlg').addEventListener('click', e => {
+  const R = $('dlg').getBoundingClientRect(), off = e.target === $('dlg') && (e.clientX < R.left || e.clientX > R.right || e.clientY < R.top || e.clientY > R.bottom);
+  if (off || e.target.id === 'close') return $('dlg').close();
+  if (dlg?.t === 'fill') { const at = a => e.target.closest(`[data-${a}]`)?.dataset[a], id = dlg.id;
+    if (at('in')) place([at('in')], all('people')[at('in')]?.[mode] === id ? null : id); else if (e.target.id === 'fl-ed') open({t: 'spot', id}); return; }
+  const b = e.target.closest('[data-d]'); if (b) { const i = b.parentNode.querySelector('input'); i.value = Math.max(1, Math.min(+i.dataset.max, (parseInt(i.value) || 1) + +b.dataset.d)); keep(); }
+  if (e.target.id === 'del') { const d = dlg, P = people(), c = d.t === 'person' ? 'people' : coll(d.k), it = all(c)[d.id]; if (!it) return $('dlg').close();
+    const ch = [[`${c}/${d.id}`, null]]; if (d.t === 'spot') inside(P, d.k, d.id).forEach(p => ch.push(['people/' + p.id, {...strip(p), [d.k]: null, ...(d.k === 'car' ? {drv: false} : {})}]));
+    sel.clear(); $('dlg').close(); if (commit(ch)) toast(`${it.n} deleted. Tap Undo to bring it back.`); }
+});
+const keep = () => { if (dlg) for (const [k, id] of [['n','f-n'],['cap','f-cap'],['num','f-num']]) if ($(id)) dlg.v[k] = $(id).value; if ($('f-own')) dlg.v.own = $('f-own').checked; };
+$('dlg').addEventListener('change', e => { if (e.target.id === 'fl-drv' && e.target.value) place([e.target.value], dlg.id, true); });
+$('dlg').addEventListener('input', e => { if (e.target.id === 'fl-drv') return; keep(); if (dlg?.t === 'fill') { dlg.v.q = $('fl-q').value; fill(); } });
+$('form').addEventListener('submit', e => {
+  e.preventDefault(); const d = dlg; if (!d || d.t === 'text' || d.t === 'fill' || d.t === 'log') return; const n = $('f-n').value.trim().replace(/\s+/g, ' ');
+  if (d.t === 'spots') { const cap = num('f-cap'), many = num('f-num'), used = new Set(spots(d.k).map(s => s.n)), W = WORD[d.k], ch = []; let j = 1; W.last = cap;
+    for (let i = 0; i < many; i++) { let name = many === 1 ? n : n && `${n} ${i + 1}`; if (!name) { while (used.has(`${W.one[0].toUpperCase() + W.one.slice(1)} ${j}`)) j++; name = `${W.one[0].toUpperCase() + W.one.slice(1)} ${j}`; } used.add(name); ch.push([`${coll(d.k)}/${newId()}`, {n: name, cap, o: Date.now() + i}]); }
+    $('dlg').close(); commit(ch); return; }
+  if (!n) { $('f-n').focus(); return; }
+  if (d.t === 'spot') { const s = all(coll(d.k))[d.id], cap = num('f-cap'); $('dlg').close(); if (s) commit([[`${coll(d.k)}/${d.id}`, {...s, n, cap}]]); return; }
+  const own = $('f-own').checked, p = d.id ? all('people')[d.id] : {car: null, room: null, drv: false}; $('dlg').close(); if (!p) return;
+  sel.clear(); if (!d.id) $('q').value = '';
+  if (commit([['people/' + (d.id || newId()), {...p, own, ...(own ? {car: null, drv: false} : {}), n, s: p.s && n.includes(p.s) ? p.s : n.split(' ').pop()}]]) && !d.id) toast(`${n} added.`);
+});
+
+/* ---- start ---- */
+async function start(d){
+  if (d?.mode) { mode = d.mode; floor = d.floor || 0; sel = new Set(d.sel); $('q').value = d.q || ''; }
+  render();
+  const slow = setTimeout(() => { if (!ready()) $('sum').textContent = 'Your list is taking a while to load. Check your connection.'; }, 10000);
+  db = await window.claude?.use?.('db');
+  if (!db) { clearTimeout(slow); $('sum').textContent = 'The saved list can’t be reached here. Open this page while signed in to Claude.'; return; }
+  db.collection('log').orderBy('at', 'desc').limit(150).onSnapshot(s => { srv.log = Object.fromEntries(s.docs.map(x => [x.id, x.data()])); if (dlg?.t === 'log') history(); }, () => {});
+  window.claude.use('user').then(async u => { user = u; me = await u?.id?.() || null; if (dlg?.t === 'log') history(); }).catch(() => {});
+  for (const c of ['people', 'cars', 'rooms']) db.collection(c).onSnapshot(s => {
+    srv[c] = Object.fromEntries(s.docs.map(x => [x.id, x.data()])); if (!s.metadata.fromCache) fresh[c] = true;
+    if (ready()) clearTimeout(slow); render(); if (ready() && d?.dlg) { const g = d.dlg; d.dlg = null; mode = g.k; open(g); }
+  }, () => { clearTimeout(slow); fresh[c] = false; $('sum').textContent = 'Lost the connection to your list. Reload the page.'; });
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({mode, floor, sel: [...sel], q: $('q').value, dlg}));
+if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+}
+</script></body></html>

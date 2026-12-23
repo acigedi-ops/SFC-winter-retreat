@@ -1,0 +1,26 @@
+# Hosts the car and room planner in planner/ on Render's free plan.
+services:
+  - type: web
+    name: sfc-planner
+    runtime: node
+    plan: free
+    region: oregon
+    branch: claude/project-thread-m8zzqj
+    rootDir: planner
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase: { name: sfc-planner-db, property: connectionString }
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: PLANNER_PASSWORD
+        sync: false
+      - key: SEED
+        sync: false
+databases:
+  - name: sfc-planner-db
+    plan: free
+    region: oregon
+    ipAllowList: []
